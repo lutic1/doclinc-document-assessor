@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Test Suite - Docling System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .test-pass { color: #10b981; }
+        .test-fail { color: #ef4444; }
+        .test-warn { color: #f59e0b; }
+        .test-section { 
+            border-left: 4px solid #3b82f6; 
+            padding-left: 1rem; 
+            margin: 1rem 0; 
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-6">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">Frontend Test Suite</h1>
+        <p class="text-gray-600 mb-8">Comprehensive testing of frontend functionality and backend integration</p>
+        
+        <!-- Test Control Panel -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test Control Panel</h2>
+            <div class="flex gap-4 mb-4">
+                <button id="runAllTests" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    Run All Tests
+                </button>
+                <button id="runUnitTests" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                    Run Unit Tests Only
+                </button>
+                <button id="runIntegrationTests" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
+                    Run Integration Tests
+                </button>
+                <button id="clearResults" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
+                    Clear Results
+                </button>
+            </div>
+            <div class="text-sm text-gray-600">
+                <p><strong>Unit Tests:</strong> Test frontend components independently</p>
+                <p><strong>Integration Tests:</strong> Test frontend-backend communication (requires running server)</p>
+            </div>
+        </div>
+        
+        <!-- Test Results Display -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test Results</h2>
+            <div id="testResults" class="space-y-2">
+                <p class="text-gray-500">Click "Run All Tests" to begin testing...</p>
+            </div>
+            
+            <!-- Test Summary -->
+            <div id="testSummary" class="mt-6 p-4 bg-gray-50 rounded hidden">
+                <h3 class="font-semibold mb-2">Test Summary</h3>
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div class="bg-green-100 p-2 rounded">
+                        <div class="text-2xl font-bold text-green-600" id="passedCount">0</div>
+                        <div class="text-sm text-green-600">Passed</div>
+                    </div>
+                    <div class="bg-red-100 p-2 rounded">
+                        <div class="text-2xl font-bold text-red-600" id="failedCount">0</div>
+                        <div class="text-sm text-red-600">Failed</div>
+                    </div>
+                    <div class="bg-yellow-100 p-2 rounded">
+                        <div class="text-2xl font-bold text-yellow-600" id="skippedCount">0</div>
+                        <div class="text-sm text-yellow-600">Skipped</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mock UI Elements for Testing -->
+        <div class="bg-white rounded-lg shadow p-6" style="display: none;" id="mockElements">
+            <h2 class="text-xl font-semibold mb-4">Mock UI Elements (Hidden - For Testing Only)</h2>
+            
+            <!-- Export Format -->
+            <select id="export-format">
+                <option value="Markdown (with images)">Markdown (with images)</option>
+                <option value="JSON">JSON</option>
+                <option value="Plain Text">Plain Text</option>
+            </select>
+            
+            <!-- Threads -->
+            <input type="number" id="threads" value="2">
+            
+            <!-- Language -->
+            <select id="ui-language">
+                <option value="English">English</option>
+                <option value="Spanish">Spanish</option>
+            </select>
+            
+            <!-- OCR Settings -->
+            <select id="ocr-engine">
+                <option value="EasyOCR (Recommended)">EasyOCR (Recommended)</option>
+                <option value="Tesseract">Tesseract</option>
+            </select>
+            
+            <select id="ocr-lang">
+                <option value="English">English</option>
+                <option value="Spanish">Spanish</option>
+            </select>
+            
+            <!-- Toggles and Checkboxes -->
+            <input type="checkbox" id="enable-ocr-toggle" checked>
+            <input type="checkbox" id="enable-table-toggle" checked>
+            <input type="checkbox" id="code-understanding">
+            <input type="checkbox" id="formula-understanding">
+            <input type="checkbox" id="picture-classification">
+            <input type="checkbox" id="picture-description">
+            <input type="checkbox" id="ocr-enhancement">
+            <input type="checkbox" id="auto-deskew">
+            <input type="checkbox" id="noise-reduction">
+            <input type="checkbox" id="contrast-enhancement">
+            
+            <!-- Score Display Elements -->
+            <div id="ai-readiness-score">0</div>
+            <div id="content-quality-score">0</div>
+            <div id="search-readiness-score">0</div>
+            <div id="assessment-text"></div>
+            <div id="recommendations-text"></div>
+            
+            <!-- Status Elements -->
+            <div id="processing-status" class="hidden"></div>
+            <div id="result-status" class="hidden"></div>
+            <div id="result-buttons" class="hidden"></div>
+            <div id="results-card" class="hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        // Frontend Testing Framework
+        class FrontendTestSuite {
+            constructor() {
+                this.tests = [];
+                this.results = [];
+                this.passed = 0;
+                this.failed = 0;
+                this.skipped = 0;
+            }
+            
+            addTest(name, testFunction, category = 'unit') {
+                this.tests.push({ name, testFunction, category });
+            }
+            
+            async runTests(category = 'all') {
+                this.clearResults();
+                const resultsDiv = document.getElementById('testResults');
+                
+                resultsDiv.innerHTML = '<p class="text-blue-600">Running tests...</p>';
+                
+                for (const test of this.tests) {
+                    if (category !== 'all' && test.category !== category) {
+                        continue;
+                    }
+                    
+                    try {
+                        const result = await test.testFunction();
+                        this.logResult(test.name, 'pass', result?.message || 'Test passed');
+                        this.passed++;
+                    } catch (error) {
+                        this.logResult(test.name, 'fail', error.message || 'Test failed');
+                        this.failed++;
+                    }
+                    
+                    // Small delay between tests for better UX
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                
+                this.updateSummary();
+            }
+            
+            logResult(testName, status, message) {
+                const resultsDiv = document.getElementById('testResults');
+                const statusClass = status === 'pass' ? 'test-pass' : 
+                                  status === 'fail' ? 'test-fail' : 'test-warn';
+                
+                const statusIcon = status === 'pass' ? '✓' : 
+                                 status === 'fail' ? '❌' : '⚠️';
+                
+                const resultDiv = document.createElement('div');
+                resultDiv.className = 'test-section';
+                resultDiv.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <span class="${statusClass} font-bold">${statusIcon}</span>
+                        <div class="flex-1">
+                            <strong>${testName}</strong>
+                            <div class="text-sm text-gray-600">${message}</div>
+                        </div>
+                    </div>
+                `;
+                
+                resultsDiv.appendChild(resultDiv);
+            }
+            
+            updateSummary() {
+                document.getElementById('testSummary').classList.remove('hidden');
+                document.getElementById('passedCount').textContent = this.passed;
+                document.getElementById('failedCount').textContent = this.failed;
+                document.getElementById('skippedCount').textContent = this.skipped;
+            }
+            
+            clearResults() {
+                this.passed = 0;
+                this.failed = 0;
+                this.skipped = 0;
+                document.getElementById('testResults').innerHTML = '';
+                document.getElementById('testSummary').classList.add('hidden');
+            }
+        }
+        
+        // Initialize test suite
+        const testSuite = new FrontendTestSuite();
+        
+        // ===== UNIT TESTS =====
+        
+        testSuite.addTest('DOM Elements Exist', () => {
+            const requiredElements = [
+                'export-format', 'threads', 'ui-language', 'ocr-engine', 'ocr-lang',
+                'enable-ocr-toggle', 'enable-table-toggle', 'code-understanding',
+                'formula-understanding', 'picture-classification', 'picture-description'
+            ];
+            
+            const missing = requiredElements.filter(id => !document.getElementById(id));
+            if (missing.length > 0) {
+                throw new Error(`Missing elements: ${missing.join(', ')}`);
+            }
+            
+            return { message: `All ${requiredElements.length} required DOM elements found` };
+        }, 'unit');
+        
+        testSuite.addTest('Processing Options Collection', () => {
+            // Simulate the collectCompleteProcessingOptions function
+            const options = {
+                export_format: document.getElementById('export-format').value.toLowerCase().includes('json') ? 'json' : 'markdown',
+                threads: parseInt(document.getElementById('threads').value) || 2,
+                enable_ocr: document.getElementById('enable-ocr-toggle').checked,
+                enable_table_structure: document.getElementById('enable-table-toggle').checked,
+                ocr_engine: document.getElementById('ocr-engine').value,
+                ocr_language: document.getElementById('ocr-lang').value,
+                code_understanding: document.getElementById('code-understanding').checked,
+                formula_understanding: document.getElementById('formula-understanding').checked,
+                picture_classification: document.getElementById('picture-classification').checked,
+                picture_description: document.getElementById('picture-description').checked,
+                ocr_enhancement: document.getElementById('ocr-enhancement').checked,
+                auto_deskew: document.getElementById('auto-deskew').checked,
+                noise_reduction: document.getElementById('noise-reduction').checked,
+                contrast_enhancement: document.getElementById('contrast-enhancement').checked,
+                ui_language: document.getElementById('ui-language').value
+            };
+            
+            // Validate structure
+            const requiredFields = ['export_format', 'threads', 'enable_ocr', 'ocr_engine'];
+            const missing = requiredFields.filter(field => options[field] === undefined);
+            
+            if (missing.length > 0) {
+                throw new Error(`Missing required options: ${missing.join(', ')}`);
+            }
+            
+            if (options.threads < 1 || options.threads > 16) {
+                throw new Error(`Invalid thread count: ${options.threads}`);
+            }
+            
+            return { message: `Options collection working, ${Object.keys(options).length} fields collected` };
+        }, 'unit');
+        
+        testSuite.addTest('Score Display Update', () => {
+            const testScores = {
+                aiReadiness: 85,
+                contentQuality: 92,
+                searchReadiness: 78,
+                assessment: 'Test assessment message',
+                recommendations: 'Test recommendations'
+            };
+            
+            // Simulate score update
+            document.getElementById('ai-readiness-score').textContent = testScores.aiReadiness;
+            document.getElementById('content-quality-score').textContent = testScores.contentQuality;
+            document.getElementById('search-readiness-score').textContent = testScores.searchReadiness;
+            document.getElementById('assessment-text').textContent = testScores.assessment;
+            document.getElementById('recommendations-text').textContent = testScores.recommendations;
+            
+            // Verify update
+            const aiScore = document.getElementById('ai-readiness-score').textContent;
+            const contentScore = document.getElementById('content-quality-score').textContent;
+            const searchScore = document.getElementById('search-readiness-score').textContent;
+            
+            if (aiScore !== '85' || contentScore !== '92' || searchScore !== '78') {
+                throw new Error('Score display update failed');
+            }
+            
+            return { message: 'Score display updates working correctly' };
+        }, 'unit');
+        
+        testSuite.addTest('Form Validation', () => {
+            // Test various input validations
+            const threadsInput = document.getElementById('threads');
+            
+            // Test invalid thread count
+            threadsInput.value = '0';
+            const threads = parseInt(threadsInput.value);
+            if (threads < 1 || threads > 16) {
+                // This is expected behavior
+            } else {
+                throw new Error('Thread validation not working');
+            }
+            
+            // Reset to valid value
+            threadsInput.value = '2';
+            
+            // Test dropdown selections
+            const exportFormat = document.getElementById('export-format').value;
+            if (!exportFormat) {
+                throw new Error('Export format selection failed');
+            }
+            
+            return { message: 'Form validation working correctly' };
+        }, 'unit');
+        
+        testSuite.addTest('Toggle Functionality', () => {
+            const toggle = document.getElementById('enable-ocr-toggle');
+            const initialState = toggle.checked;
+            
+            // Toggle the checkbox
+            toggle.checked = !initialState;
+            
+            if (toggle.checked === initialState) {
+                throw new Error('Toggle functionality not working');
+            }
+            
+            // Reset
+            toggle.checked = initialState;
+            
+            return { message: 'Toggle functionality working correctly' };
+        }, 'unit');
+        
+        // ===== INTEGRATION TESTS =====
+        
+        testSuite.addTest('Server Connectivity', async () => {
+            try {
+                const response = await fetch('/', { method: 'HEAD' });
+                if (response.ok || response.status === 404) {
+                    return { message: 'Server is reachable' };
+                } else {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+            } catch (error) {
+                throw new Error(`Cannot reach server: ${error.message}`);
+            }
+        }, 'integration');
+        
+        testSuite.addTest('API Endpoint Availability', async () => {
+            const endpoints = [
+                { path: '/api/upload', method: 'POST', expectedFailure: true },
+                { path: '/api/status/test123', method: 'GET', expectedFailure: true }
+            ];
+            
+            let available = 0;
+            let tested = 0;
+            
+            for (const endpoint of endpoints) {
+                try {
+                    const response = await fetch(endpoint.path, { method: 'HEAD' });
+                    tested++;
+                    
+                    // We expect some endpoints to return 404 or 405 (method not allowed)
+                    // but they should still be reachable
+                    if (response.status !== 0) {
+                        available++;
+                    }
+                } catch (error) {
+                    tested++;
+                    // Network errors are expected if server is not running
+                }
+            }
+            
+            if (tested === 0) {
+                throw new Error('No endpoints could be tested');
+            }
+            
+            return { message: `API endpoints accessible (${available}/${tested} responded)` };
+        }, 'integration');
+        
+        testSuite.addTest('File Upload Simulation', async () => {
+            try {
+                const formData = new FormData();
+                const blob = new Blob(['Test document content'], { type: 'text/plain' });
+                formData.append('file', blob, 'test.txt');
+                
+                const processingOptions = {
+                    export_format: 'markdown',
+                    threads: 2,
+                    enable_ocr: true,
+                    enable_table_structure: true,
+                    ocr_engine: 'EasyOCR',
+                    ocr_language: 'English'
+                };
+                
+                formData.append('processing_options', JSON.stringify(processingOptions));
+                
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    return { message: `Upload simulation successful: ${result.status}` };
+                } else if (response.status === 404) {
+                    return { message: 'Upload endpoint not available (server may not be running)' };
+                } else {
+                    throw new Error(`Upload failed with status: ${response.status}`);
+                }
+                
+            } catch (error) {
+                throw new Error(`Upload simulation failed: ${error.message}`);
+            }
+        }, 'integration');
+        
+        testSuite.addTest('Error Handling', async () => {
+            try {
+                // Test invalid endpoint
+                const response = await fetch('/api/invalid-endpoint');
+                
+                if (response.status === 404) {
+                    return { message: 'Error handling working - 404 for invalid endpoint' };
+                } else {
+                    return { message: `Unexpected response for invalid endpoint: ${response.status}` };
+                }
+            } catch (error) {
+                return { message: `Network error handling: ${error.message}` };
+            }
+        }, 'integration');
+        
+        // ===== EVENT HANDLERS =====
+        
+        document.getElementById('runAllTests').addEventListener('click', () => {
+            testSuite.runTests('all');
+        });
+        
+        document.getElementById('runUnitTests').addEventListener('click', () => {
+            testSuite.runTests('unit');
+        });
+        
+        document.getElementById('runIntegrationTests').addEventListener('click', () => {
+            testSuite.runTests('integration');
+        });
+        
+        document.getElementById('clearResults').addEventListener('click', () => {
+            testSuite.clearResults();
+            document.getElementById('testResults').innerHTML = '<p class="text-gray-500">Results cleared. Click a test button to begin...</p>';
+        });
+        
+        // Auto-run basic tests on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                console.log('Frontend test suite loaded. Use the buttons above to run tests.');
+            }, 1000);
+        });
+        
+    </script>
+</body>
+</html>

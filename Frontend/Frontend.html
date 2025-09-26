@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Analyzer for AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .dark-mode {
+            background-color: #111827;
+            color: #d1d5db;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .dark .card {
+            background-color: #1f2937;
+            border: 1px solid #374151;
+        }
+        .form-switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 24px;
+        }
+        .form-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #3b82f6;
+        }
+        input:checked + .slider:before {
+            transform: translateX(16px);
+        }
+        /* Modal styles */
+        #qaModal.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 antialiased">
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Document Analyzer for AI</h1>
+                <p class="text-gray-500 dark:text-gray-400 mt-1">Powered by Gemini & Docling</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="dark-mode-toggle" class="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300 dark:focus:ring-gray-600">
+                    <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+                    <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 100 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Column: Upload & Configuration -->
+            <div class="flex flex-col gap-6">
+                <div id="upload-card" class="card">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Document Upload & Processing</h2>
+                    <div id="drop-zone" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center cursor-pointer hover:border-blue-500 dark:hover:border-blue-400 transition-colors">
+                        <div class="flex flex-col items-center">
+                            <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-4-4V6a4 4 0 014-4h10a4 4 0 014 4v6a4 4 0 01-4 4H7z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m-3-3h6"></path></svg>
+                            <p class="mt-2 text-gray-500 dark:text-gray-400">Drag and drop a file here or <span class="font-semibold text-blue-600 dark:text-blue-400">click to select</span></p>
+                            <p id="file-name" class="mt-2 text-sm text-gray-500 dark:text-gray-400"></p>
+                        </div>
+                        <input type="file" id="file-input" class="hidden">
+                    </div>
+                    <p class="text-center text-gray-400 dark:text-gray-500 my-4">Or enter a URL:</p>
+                    <input type="text" placeholder="https://example.com/document.pdf" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                
+                <div id="options-card" class="card">
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                           <h3 class="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Export Options</h3>
+                           <label for="export-format" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Export Format:</label>
+                           <select id="export-format" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                               <option>Markdown (with images)</option>
+                               <option>JSON</option>
+                               <option>Plain Text</option>
+                           </select>
+                           <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">The converted document will be downloaded as a ZIP file.</p>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Processing Options</h3>
+                            <label for="threads" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Processing Threads:</label>
+                            <input type="number" id="threads" value="2" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Number of CPU threads to use.</p>
+                        </div>
+                    </div>
+
+                    <h3 class="text-lg font-semibold mt-6 mb-4 text-gray-900 dark:text-white">Enrichment Features</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex items-start">
+                            <input id="code-understanding" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <div class="ml-3 text-sm">
+                                <label for="code-understanding" class="font-medium text-gray-700 dark:text-gray-300">Code Understanding</label>
+                                <p class="text-gray-500 dark:text-gray-400">Analyze and understand code blocks.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <input id="formula-understanding" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <div class="ml-3 text-sm">
+                                <label for="formula-understanding" class="font-medium text-gray-700 dark:text-gray-300">Formula Understanding</label>
+                                <p class="text-gray-500 dark:text-gray-400">Extract mathematical formulas.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <input id="picture-classification" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <div class="ml-3 text-sm">
+                                <label for="picture-classification" class="font-medium text-gray-700 dark:text-gray-300">Picture Classification</label>
+                                <p class="text-gray-500 dark:text-gray-400">Classify images (charts, diagrams, etc.).</p>
+                            </div>
+                        </div>
+                         <div class="flex items-start">
+                            <input id="picture-description" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <div class="ml-3 text-sm">
+                                <label for="picture-description" class="font-medium text-gray-700 dark:text-gray-300">Picture Description</label>
+                                <p class="text-gray-500 dark:text-gray-400">Generate descriptions for images.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Card - Initially Hidden -->
+                <div id="results-card" class="card hidden">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Document Scoring Results</h2>
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">AI Readiness</p>
+                            <p id="ai-readiness-score" class="text-4xl font-bold text-green-500">0</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Content Quality</p>
+                            <p id="content-quality-score" class="text-4xl font-bold text-yellow-500">0</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Search Readiness</p>
+                            <p id="search-readiness-score" class="text-4xl font-bold text-blue-500">0</p>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Assessment</h3>
+                        <p id="assessment-text" class="mt-2 text-sm text-gray-600 dark:text-gray-300"></p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recommendations</h3>
+                        <p id="recommendations-text" class="mt-2 text-sm text-gray-600 dark:text-gray-300"></p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Processing & Action -->
+            <div class="flex flex-col gap-6">
+                 <div id="processing-card" class="card">
+                     <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Document Readiness for AI</h2>
+                        <select class="text-sm bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md py-1 px-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            <option>English</option>
+                            <option>Spanish</option>
+                        </select>
+                     </div>
+                     
+                     <h3 class="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Basic Processing</h3>
+                     <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                             <span class="font-medium text-gray-700 dark:text-gray-300">Enable OCR</span>
+                             <label class="form-switch">
+                                 <input type="checkbox" checked>
+                                 <span class="slider"></span>
+                             </label>
+                         </div>
+                         <p class="text-sm text-gray-500 dark:text-gray-400 -mt-2">Extract text from images and scanned documents.</p>
+
+                         <div class="flex items-center justify-between">
+                             <span class="font-medium text-gray-700 dark:text-gray-300">Enable Table Structure Detection</span>
+                             <label class="form-switch">
+                                 <input type="checkbox" checked>
+                                 <span class="slider"></span>
+                             </label>
+                         </div>
+                         <p class="text-sm text-gray-500 dark:text-gray-400 -mt-2">Detect and preserve table structures in the document.</p>
+                     </div>
+
+                     <div class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-900 dark:text-white">OCR Configuration</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="ocr-engine" class="block text-sm font-medium text-gray-700 dark:text-gray-300">OCR Engine:</label>
+                                <select id="ocr-engine" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                    <option>EasyOCR (Recommended)</option>
+                                    <option>Tesseract</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="ocr-lang" class="block text-sm font-medium text-gray-700 dark:text-gray-300">OCR Language:</label>
+                                <select id="ocr-lang" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                    <option>English</option>
+                                    <option>Spanish</option>
+                                    <option>German</option>
+                                </select>
+                            </div>
+                        </div>
+                     </div>
+                     
+                      <div class="mt-6 space-y-3">
+                         <div class="flex items-start">
+                             <input id="ocr-enhancement" type="checkbox" class="h-4 w-4 mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                             <div class="ml-3 text-sm">
+                                 <label for="ocr-enhancement" class="font-medium text-gray-700 dark:text-gray-300">Enable OCR Enhancement</label>
+                                 <p class="text-gray-500 dark:text-gray-400">Improves text extraction by enhancing image quality.</p>
+                             </div>
+                         </div>
+                         <div class="flex items-start">
+                             <input id="auto-deskew" type="checkbox" class="h-4 w-4 mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                             <div class="ml-3 text-sm">
+                                 <label for="auto-deskew" class="font-medium text-gray-700 dark:text-gray-300">Enable Auto Deskew</label>
+                                 <p class="text-gray-500 dark:text-gray-400">Automatically corrects rotated or skewed text in images.</p>
+                             </div>
+                         </div>
+                         <div class="flex items-start">
+                             <input id="noise-reduction" type="checkbox" class="h-4 w-4 mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                             <div class="ml-3 text-sm">
+                                 <label for="noise-reduction" class="font-medium text-gray-700 dark:text-gray-300">Enable Noise Reduction</label>
+                                 <p class="text-gray-500 dark:text-gray-400">Reduces image noise to improve text recognition.</p>
+                             </div>
+                         </div>
+                         <div class="flex items-start">
+                             <input id="contrast-enhancement" type="checkbox" class="h-4 w-4 mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                             <div class="ml-3 text-sm">
+                                 <label for="contrast-enhancement" class="font-medium text-gray-700 dark:text-gray-300">Enable Contrast Enhancement</label>
+                                 <p class="text-gray-500 dark:text-gray-400">Improves text visibility by enhancing contrast.</p>
+                             </div>
+                         </div>
+                     </div>
+                 </div>
+
+                 <!-- Action/Result Panel -->
+                <div id="action-panel" class="card">
+                     <button id="extract-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center disabled:bg-gray-400 disabled:cursor-not-allowed">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Extract Information
+                    </button>
+
+                    <div id="processing-status" class="hidden mt-4 text-center">
+                        <div class="flex items-center justify-center text-blue-500">
+                            <svg class="animate-spin -ml-1 mr-3 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span>Analyzing document with Gemini...</span>
+                        </div>
+                    </div>
+
+                    <div id="result-status" class="hidden mt-4 p-4 bg-green-100 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg text-green-800 dark:text-green-200">
+                        <div class="flex items-center">
+                            <svg class="w-6 h-6 mr-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                            <div>
+                                <h3 class="font-bold">Processing Complete!</h3>
+                                <p class="text-sm">Your document has been successfully processed.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="result-buttons" class="hidden mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <button id="download-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">Download Results</button>
+                        <button id="score-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">Score Document</button>
+                        <button id="qa-btn" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">Document Q&A</button>
+                        <button id="cleanup-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">Clean Up Files</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Q&A Modal -->
+    <div id="qaModal" class="hidden fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl transform transition-all">
+            <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Document Q&A with Gemini</h3>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="chat-container" class="p-4 h-96 overflow-y-auto space-y-4">
+                <!-- Chat messages will be appended here -->
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold flex-shrink-0">G</div>
+                    <div class="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
+                        <p class="text-sm">Hello! I'm Gemini. I've analyzed the document. What would you like to know?</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t dark:border-gray-700 flex gap-2">
+                <input type="text" id="qa-input" placeholder="Ask a question about the document..." class="flex-grow bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <button id="send-qa-btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400">Send</button>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    // --- DOM Element References ---
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileNameDisplay = document.getElementById('file-name');
+    const extractBtn = document.getElementById('extract-btn');
+    const processingStatus = document.getElementById('processing-status');
+    const resultStatus = document.getElementById('result-status');
+    const resultButtons = document.getElementById('result-buttons');
+    const resultsCard = document.getElementById('results-card');
+    const cleanupBtn = document.getElementById('cleanup-btn');
+    const downloadBtn = document.getElementById('download-btn');
+    const scoreBtn = document.getElementById('score-btn');
+    const qaBtn = document.getElementById('qa-btn');
+    const qaModal = document.getElementById('qaModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const qaInput = document.getElementById('qa-input');
+    const sendQaBtn = document.getElementById('send-qa-btn');
+    const chatContainer = document.getElementById('chat-container');
+    const darkModeToggle = document.getElementById('dark-mode-toggle');
+    const lightIcon = document.getElementById('theme-toggle-light-icon');
+    const darkIcon = document.getElementById('theme-toggle-dark-icon');
+
+    // Result card elements
+    const aiReadinessScoreEl = document.getElementById('ai-readiness-score');
+    const contentQualityScoreEl = document.getElementById('content-quality-score');
+    const searchReadinessScoreEl = document.getElementById('search-readiness-score');
+    const assessmentTextEl = document.getElementById('assessment-text');
+    const recommendationsTextEl = document.getElementById('recommendations-text');
+
+    let selectedFile = null;
+    let currentDocumentId = null;
+    let documentTextContent = ""; // To store the text of the uploaded file
+
+    // --- Dark Mode Logic ---
+    if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        lightIcon.classList.remove('hidden');
+    } else {
+        document.documentElement.classList.remove('dark');
+        darkIcon.classList.remove('hidden');
+    }
+
+    darkModeToggle.addEventListener('click', () => {
+        lightIcon.classList.toggle('hidden');
+        darkIcon.classList.toggle('hidden');
+        if (localStorage.getItem('color-theme')) {
+            if (localStorage.getItem('color-theme') === 'light') {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('color-theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('color-theme', 'light');
+            }
+        } else {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('color-theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('color-theme', 'dark');
+            }
+        }
+    });
+
+    // --- File Upload Logic ---
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-blue-500', 'bg-blue-50', 'dark:bg-blue-900/20');
+    });
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-blue-500', 'bg-blue-50', 'dark:bg-blue-900/20');
+    });
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-blue-500', 'bg-blue-50', 'dark:bg-blue-900/20');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            handleFile(files[0]);
+        }
+    });
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFile(e.target.files[0]);
+        }
+    });
+
+    function handleFile(file) {
+        selectedFile = file;
+        fileNameDisplay.textContent = `Selected file: ${file.name}`;
+        
+        // Store file for upload to backend
+        // No longer read as text since backend will handle processing
+    }
+    
+    // --- Main Action: Extract Information ---
+    extractBtn.addEventListener('click', async () => {
+        if (!selectedFile) {
+            alert('Please select a file first.');
+            return;
+        }
+
+        // 1. Update UI to show processing state
+        extractBtn.disabled = true;
+        extractBtn.classList.add('hidden');
+        processingStatus.classList.remove('hidden');
+        resultStatus.classList.add('hidden');
+        resultButtons.classList.add('hidden');
+        resultsCard.classList.add('hidden');
+
+        try {
+            // 2. Upload and process document with backend
+            currentDocumentId = await uploadDocument(selectedFile);
+            
+            // 3. Poll for completion
+            await pollDocumentStatus(currentDocumentId);
+            
+        } catch(error) {
+            console.error("Failed to process document:", error);
+            processingStatus.innerHTML = `<div class="text-red-500">An error occurred during processing: ${error.message}</div>`;
+            extractBtn.disabled = false;
+            extractBtn.classList.remove('hidden');
+        }
+    });
+    
+    function updateResultsUI(data) {
+        if (!data) return;
+        aiReadinessScoreEl.textContent = data.aiReadiness || 0;
+        contentQualityScoreEl.textContent = data.contentQuality || 0;
+        searchReadinessScoreEl.textContent = data.searchReadiness || 0;
+        assessmentTextEl.textContent = data.assessment || "No assessment generated.";
+        recommendationsTextEl.textContent = data.recommendations || "No recommendations generated.";
+    }
+
+    // --- Cleanup/Reset Logic ---
+    cleanupBtn.addEventListener('click', async () => {
+        // Cleanup on server if document was processed
+        if (currentDocumentId) {
+            try {
+                await fetch(`/api/cleanup/${currentDocumentId}`, { method: 'DELETE' });
+            } catch (error) {
+                console.error('Error cleaning up server files:', error);
+            }
+        }
+        
+        selectedFile = null;
+        currentDocumentId = null;
+        documentTextContent = "";
+        fileNameDisplay.textContent = '';
+        fileInput.value = '';
+
+        extractBtn.disabled = false;
+        extractBtn.classList.remove('hidden');
+        processingStatus.classList.add('hidden');
+        resultStatus.classList.add('hidden');
+        resultButtons.classList.add('hidden');
+        resultsCard.classList.add('hidden');
+    });
+
+    // --- Q&A Modal Logic ---
+    qaBtn.addEventListener('click', () => qaModal.classList.remove('hidden'));
+    closeModalBtn.addEventListener('click', () => qaModal.classList.add('hidden'));
+    qaModal.addEventListener('click', (e) => {
+        if(e.target === qaModal) {
+             qaModal.classList.add('hidden');
+        }
+    });
+
+    sendQaBtn.addEventListener('click', handleQaSubmit);
+    qaInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            handleQaSubmit();
+        }
+    });
+    
+    async function handleQaSubmit() {
+        const userQuery = qaInput.value.trim();
+        if (!userQuery) return;
+        if (!currentDocumentId) {
+            addChatMessage("Please process a document first before asking questions.", "gemini-error");
+            return;
+        }
+
+        addChatMessage(userQuery, 'user');
+        qaInput.value = '';
+        sendQaBtn.disabled = true;
+        addChatMessage('...', 'gemini-loading');
+
+        try {
+            const response = await fetch(`/api/qa/${currentDocumentId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: userQuery })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            document.getElementById('gemini-loading-bubble').remove();
+            addChatMessage(result.answer, 'gemini');
+
+        } catch (error) {
+            document.getElementById('gemini-loading-bubble').remove();
+            addChatMessage('Sorry, I encountered an error. Please try again.', 'gemini-error');
+            console.error('Q&A Error:', error);
+        } finally {
+            sendQaBtn.disabled = false;
+        }
+    }
+
+    function addChatMessage(text, sender) {
+        const messageDiv = document.createElement('div');
+        let content;
+
+        if (sender === 'user') {
+            content = `
+                <div class="flex items-start gap-3 justify-end">
+                    <div class="bg-blue-500 text-white p-3 rounded-lg max-w-xs">
+                        <p class="text-sm">${text}</p>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center font-bold flex-shrink-0">U</div>
+                </div>
+            `;
+        } else if (sender.startsWith('gemini')) {
+            let bgColor = 'bg-gray-100 dark:bg-gray-700';
+            if(sender === 'gemini-error') bgColor = 'bg-red-100 dark:bg-red-900';
+            const uniqueId = sender === 'gemini-loading' ? 'id="gemini-loading-bubble"' : '';
+            const loadingDots = sender === 'gemini-loading' ? 
+                `<div class="flex items-center space-x-1"><div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div><div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s;"></div><div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.4s;"></div></div>` 
+                : text;
+            content = `
+                <div class="flex items-start gap-3" ${uniqueId}>
+                    <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold flex-shrink-0">G</div>
+                    <div class="${bgColor} p-3 rounded-lg max-w-xs">
+                        <p class="text-sm">${loadingDots}</p>
+                    </div>
+                </div>
+            `;
+        }
+        messageDiv.innerHTML = content;
+        chatContainer.appendChild(messageDiv);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    // --- Backend API Functions ---
+    async function uploadDocument(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        // Collect processing options from the UI
+        const processingOptions = {
+            export_format: document.getElementById('export-format').value.toLowerCase().includes('json') ? 'json' : 
+                          document.getElementById('export-format').value.toLowerCase().includes('text') ? 'text' : 'markdown',
+            threads: parseInt(document.getElementById('threads').value),
+            enable_ocr: document.querySelector('input[type="checkbox"]').checked, // OCR toggle
+            enable_table_structure: document.querySelectorAll('input[type="checkbox"]')[1].checked, // Table structure toggle
+            ocr_engine: document.getElementById('ocr-engine').value,
+            ocr_language: document.getElementById('ocr-lang').value,
+            code_understanding: document.getElementById('code-understanding').checked,
+            formula_understanding: document.getElementById('formula-understanding').checked,
+            picture_classification: document.getElementById('picture-classification').checked,
+            picture_description: document.getElementById('picture-description').checked,
+            ocr_enhancement: document.getElementById('ocr-enhancement').checked,
+            auto_deskew: document.getElementById('auto-deskew').checked,
+            noise_reduction: document.getElementById('noise-reduction').checked,
+            contrast_enhancement: document.getElementById('contrast-enhancement').checked
+        };
+        
+        formData.append('processing_options', JSON.stringify(processingOptions));
+        
+        const response = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (!response.ok) {
+            throw new Error(`Upload failed: ${response.statusText}`);
+        }
+        
+        const result = await response.json();
+        return result.document_id;
+    }
+    
+    async function pollDocumentStatus(documentId) {
+        const maxAttempts = 60; // Max 5 minutes (5 second intervals)
+        let attempts = 0;
+        
+        while (attempts < maxAttempts) {
+            try {
+                const response = await fetch(`/api/status/${documentId}`);
+                const status = await response.json();
+                
+                if (status.status === 'completed') {
+                    // Document processing completed successfully
+                    processingStatus.classList.add('hidden');
+                    resultStatus.classList.remove('hidden');
+                    resultButtons.classList.remove('hidden');
+                    
+                    // Get and display document scores
+                    await getDocumentScores(documentId);
+                    return;
+                } else if (status.status === 'failed') {
+                    throw new Error(status.error || 'Document processing failed');
+                } else {
+                    // Still processing, wait and check again
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    attempts++;
+                }
+            } catch (error) {
+                throw new Error(`Status check failed: ${error.message}`);
+            }
+        }
+        
+        throw new Error('Document processing timeout');
+    }
+    
+    async function getDocumentScores(documentId) {
+        try {
+            const response = await fetch(`/api/score/${documentId}`, { method: 'POST' });
+            
+            if (response.ok) {
+                const scores = await response.json();
+                updateResultsUI(scores);
+                resultsCard.classList.remove('hidden');
+            } else {
+                console.error('Failed to get document scores');
+            }
+        } catch (error) {
+            console.error('Error getting document scores:', error);
+        }
+    }
+    
+    // --- Download Results Event Handler ---
+    downloadBtn.addEventListener('click', async () => {
+        if (!currentDocumentId) {
+            alert('No document processed yet.');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/download/${currentDocumentId}`);
+            
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = `document_results_${currentDocumentId}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } else {
+                throw new Error('Download failed');
+            }
+        } catch (error) {
+            console.error('Error downloading results:', error);
+            alert('Failed to download results. Please try again.');
+        }
+    });
+    
+    // --- Score Document Event Handler ---
+    scoreBtn.addEventListener('click', async () => {
+        if (!currentDocumentId) {
+            alert('No document processed yet.');
+            return;
+        }
+        
+        try {
+            await getDocumentScores(currentDocumentId);
+        } catch (error) {
+            console.error('Error scoring document:', error);
+            alert('Failed to score document. Please try again.');
+        }
+    });
+
+</script>
+</body>
+</html>
+
